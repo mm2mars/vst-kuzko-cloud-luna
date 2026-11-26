@@ -1,0 +1,42 @@
+name: Build CloudAmbience VST3 (Windows)
+
+on:
+  push:
+    branches: [ "**" ]
+  workflow_dispatch:
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout CloudAmbience
+        uses: actions/checkout@v4
+        with:
+          path: CloudAmbience
+
+      - name: Checkout VST3 SDK (with submodules)
+        uses: actions/checkout@v4
+        with:
+          repository: steinbergmedia/vst3sdk
+          submodules: recursive
+          path: vst3sdk
+
+      - name: Configure CMake
+        shell: cmd
+        run: |
+          call "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat" || call "C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Auxiliary\Build\vcvars64.bat"
+          cmake -S CloudAmbience -B build -G "Visual Studio 17 2022" -A x64 -DSMTG_RUN_VST_VALIDATOR=ON
+
+      - name: Build Release
+        shell: cmd
+        run: |
+          cmake --build build --config Release
+
+      - name: Upload VST3 Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: CloudAmbience-VST3-Windows-x64
+          path: |
+            build/**/*.vst3
+            !build/**/*.vst3.dSYM/**
